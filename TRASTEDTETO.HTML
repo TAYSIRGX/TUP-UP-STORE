@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>متجر الشحن - TopUp Store | يعمل بدون نت</title>
+<!-- PWA manifest for offline capability -->
+<link rel="manifest" href="data:application/manifest+json,{"name":"TopUp Store","short_name":"TopUp","start_url":".","display":"standalone","theme_color":"#0B0F14","background_color":"#0B0F14"}">
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #0B0F14 0%, #1a1f2e 100%);
+    color: white;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.container {
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.header h1 {
+    font-size: 2.5em;
+    background: linear-gradient(135deg, #F5C542, #22C55E);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.offline-badge {
+    position: fixed;
+    bottom: 20px;
+    left: 20px;
+    background: rgba(0,0,0,0.7);
+    padding: 8px 15px;
+    border-radius: 20px;
+    font-size: 12px;
+    color: #F5C542;
+    z-index: 999;
+    backdrop-filter: blur(5px);
+    border: 1px solid rgba(245,197,66,0.3);
+    display: none;
+}
+
+.offline-badge.show {
+    display: block;
+}
+
+.tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 30px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.tab-btn {
+    padding: 12px 30px;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: #1A2233;
+    color: white;
+}
+
+.tab-btn.active {
+    background: linear-gradient(135deg, #F5C542, #22C55E);
+    color: #0B0F14;
+}
+
+.tab-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+
+.panel {
+    display: none;
+    animation: fadeIn 0.5s;
+}
+
+.panel.active {
+    display: block;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.card {
+    background: rgba(18, 24, 38, 0.95);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.1);
+}
+
+.grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+label {
+    display: block;
+    margin-bottom: 8px;
+    color: #F5C542;
+    font-weight: bold;
+}
+
+select, input, textarea {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    background: #1A2233;
+    color: white;
+    font-size: 14px;
+    transition: all 0.3s;
+}
+
+select:focus, input:focus, textarea:focus {
+    outline: none;
+    border-color: #22C55E;
+    box-shadow: 0 0 10px rgba(34,197,94,0.3);
+}
+
+.price {
+    font-size: 28px;
+    font-weight: bold;
+    color: #22C55E;
+    text-align: center;
+    padding: 15px;
+    background: rgba(34,197,94,0.1);
+    border-radius: 15px;
+    margin: 20px 0;
+}
+
+.btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: linear-gradient(135deg, #F5C542, #22C55E);
+    color: #0B0F14;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 20px rgba(34,197,94,0.4);
+}
+
+.btn-danger {
+    background: linear-gradient(135deg, #ff4444, #cc0000);
+    color: white;
+}
+
+.btn-secondary {
+    background: #2A3448;
+    color: white;
+}
+
+.order-box {
+    margin-top: 20px;
+    padding: 20px;
+    background: rgba(26,34,51,0.8);
+    border-radius: 15px;
+    border-right: 4px solid #22C55E;
+}
+
+.table-container {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 12px;
+    text-align: right;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+th {
+    background: rgba(245,197,66,0.2);
+    color: #F5C542;
+    font-weight: bold;
+}
+
+tr:hover {
+    background: rgba(255,255,255,0.05);
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.stat-card {
+    background: linear-gradient(135deg, #1A2233, #121826);
+    padding: 20px;
+    border-radius: 15px;
+    text-align: center;
+    border: 1px solid rgba(245,197,66,0.3);
+}
+
+.stat-card h3 {
+    color: #F5C542;
+    margin-bottom: 10px;
+    font-size: 14px;
+}
+
+.stat-card .value {
+    font-size: 28px;
+    font-weight: bold;
+    color: #22C55E;
+}
+
+.search-box {
+    margin-bottom: 20px;
+}
+
+.search-box input {
+    width: 100%;
+    max-width: 300px;
+}
+
+.alert {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    padding: 15px 25px;
+    border-radius: 10px;
+    color: white;
+    font-weight: bold;
+    animation: slideIn 0.3s;
+    z-index: 1000;
+}
+
+.alert-success {
+    background: linear-gradient(135deg, #22C55E, #15803d);
+}
+
+.alert-error {
+    background: linear-gradient(135deg, #ff4444, #cc0000);
+}
+
+@keyframes slideIn {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+}
+
+.login-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.95);
+    backdrop-filter: blur(12px);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s;
+}
+
+.login-card {
+    background: #1A2233;
+    padding: 40px;
+    border-radius: 30px;
+    width: 90%;
+    max-width: 400px;
+    text-align: center;
+    border: 1px solid rgba(245,197,66,0.3);
+    box-shadow: 0 25px 50px rgba(0,0,0,0.5);
+}
+
+.login-card h2 {
+    color: #F5C542;
+    margin-bottom: 25px;
+}
+
+.login-card input {
+    margin-bottom: 20px;
+    text-align: left;
+    direction: ltr;
+}
+
+.error-msg {
+    color: #ff6b6b;
+    margin-top: 15px;
+    font-size: 14px;
+}
+
+.admin-actions-bar {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.new-order-btn {
+    background: linear-gradient(135deg, #22C55E, #15803d);
+    color: white;
+    padding: 10px 20px;
+    width: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.new-order-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(34,197,94,0.4);
+}
+
+.delete-btn {
+    background: #ff4444;
+    padding: 5px 12px;
+    font-size: 12px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    color: white;
+    transition: all 0.2s;
+}
+
+.delete-btn:hover {
+    background: #cc0000;
+    transform: scale(1.05);
+}
+
+.status-select {
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: #1A2233;
+    color: white;
+    border: 1px solid #F5C542;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+@media (max-width: 768px) {
+    .grid-2 {
+        grid-template-columns: 1fr;
+    }
+    .stats {
+        grid-template-columns: 1fr;
+    }
+    .card {
+        padding: 20px;
+    }
+    .admin-actions-bar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .new-order-btn {
+        justify-content: center;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🎮 متجر الشحن - TopUp Store</h1>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('client')">📝 طلب جديد</button>
+        <button class="tab-btn" id="adminTabBtn" onclick="requestAdminAccess()">👑 لوحة التحكم</button>
+    </div>
+
+    <!-- Client Panel -->
+    <div id="clientPanel" class="panel active">
+        <div class="grid-2">
+            <div class="card">
+                <h2 style="margin-bottom: 20px; color: #F5C542;">📋 نموذج الطلب</h2>
+                
+                <div class="form-group">
+                    <label>🎮 اختار اللعبة</label>
+                    <select id="game" onchange="updateItems()">
+                        <option value="Free Fire">🔥 Free Fire</option>
+                        <option value="PUBG">📱 PUBG Mobile</option>
+                        <option value="COD">💀 Call of Duty</option>
+                        <option value="Valorant">🏆 Valorant</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>💎 اختار الباقة</label>
+                    <select id="item" onchange="updatePrice()"></select>
+                </div>
+
+                <div class="form-group">
+                    <label>👤 الاسم في اللعبة</label>
+                    <input type="text" id="name" placeholder="أدخل اسمك في اللعبة">
+                </div>
+
+                <div class="form-group">
+                    <label>🆔 معرف اللاعب (ID)</label>
+                    <input type="text" id="pid" placeholder="أدخل معرف اللاعب">
+                </div>
+
+                <div class="form-group">
+                    <label>📝 ملاحظات إضافية</label>
+                    <textarea id="notes" rows="3" placeholder="أي ملاحظات إضافية..."></textarea>
+                </div>
+
+                <div class="price" id="price">السعر: 0 جنيه</div>
+
+                <button class="btn" onclick="submitOrder()">🚀 تأكيد الطلب</button>
+            </div>
+
+            <div class="card">
+                <h2 style="margin-bottom: 20px; color: #F5C542;">ℹ️ ملخص الطلب</h2>
+                <div class="order-box" id="orderSummary">
+                    💡 املأ البيانات لظهور ملخص الطلب
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Panel -->
+    <div id="adminPanel" class="panel">
+        <div class="card">
+            <h2 style="margin-bottom: 20px; color: #F5C542;">👑 لوحة تحكم الأدمن</h2>
+            
+            <div class="stats">
+                <div class="stat-card">
+                    <h3>📊 إجمالي الطلبات</h3>
+                    <div class="value" id="totalOrders">0</div>
+                </div>
+                <div class="stat-card">
+                    <h3>💰 إجمالي الإيرادات</h3>
+                    <div class="value" id="totalRevenue">0 جنيه</div>
+                </div>
+                <div class="stat-card">
+                    <h3>⏳ طلبات معلقة</h3>
+                    <div class="value" id="pendingOrders">0</div>
+                </div>
+            </div>
+
+            <div class="admin-actions-bar">
+                <button class="btn new-order-btn" onclick="goToNewOrderPage()">
+                    ➕ طلب جديد
+                </button>
+                <div class="search-box" style="margin-bottom: 0;">
+                    <input type="text" id="searchInput" placeholder="🔍 بحث بالاسم أو المعرف أو رقم الطلب..." onkeyup="searchOrders()">
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table id="ordersTable">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>رقم الطلب</th>
+                            <th>الاسم</th>
+                            <th>اللعبة</th>
+                            <th>معرف اللاعب</th>
+                            <th>الباقة</th>
+                            <th>السعر</th>
+                            <th>الحالة</th>
+                            <th>التاريخ</th>
+                            <th>إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ordersList">
+                        <tr><td colspan="10" style="text-align: center;">لا توجد طلبات</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <button class="btn btn-danger" id="deleteAllBtn" onclick="deleteAllOrders()" style="margin-top: 20px;">🗑️ حذف جميع الطلبات</button>
+        </div>
+    </div>
+</div>
+
+<div id="offlineBadge" class="offline-badge">📡 وضع عدم الاتصال - البيانات محلية</div>
+
+<script>
+// ===== كلمة المرور =====
+const ADMIN_PASSWORD = "AdminTopUp2025";
+
+// ===== بيانات الأسعار =====
+const prices = {
+    "Free Fire": {
+        "100 Diamonds 💎": 30,
+        "310 Diamonds 💎": 80,
+        "520 Diamonds 💎": 130,
+        "1000 Diamonds 💎": 250,
+        "2000 Diamonds 💎": 480
+    },
+    "PUBG": {
+        "60 UC 🔫": 25,
+        "325 UC 🔫": 120,
+        "660 UC 🔫": 230,
+        "1800 UC 🔫": 600,
+        "3850 UC 🔫": 1200
+    },
+    "COD": {
+        "80 CP 💀": 35,
+        "400 CP 💀": 150,
+        "800 CP 💀": 280,
+        "2000 CP 💀": 650,
+        "5000 CP 💀": 1500
+    },
+    "Valorant": {
+        "475 VP 🏆": 50,
+        "1000 VP 🏆": 100,
+        "2050 VP 🏆": 200,
+        "3650 VP 🏆": 350,
+        "5350 VP 🏆": 500
+    }
+};
+
+// ===== STORAGE =====
+let orders = JSON.parse(localStorage.getItem('orders')) || [];
+let isAdminAuthenticated = false;
+
+// ===== دوال العميل =====
+function updateItems() {
+    let game = document.getElementById("game").value;
+    let itemSelect = document.getElementById("item");
+    itemSelect.innerHTML = "";
+    for(let item in prices[game]) {
+        let option = document.createElement("option");
+        option.value = item;
+        option.textContent = item;
+        itemSelect.appendChild(option);
+    }
+    updatePrice();
+    updateSummary();
+}
+
+function updatePrice() {
+    let game = document.getElementById("game").value;
+    let item = document.getElementById("item").value;
+    let price = prices[game][item];
+    document.getElementById("price").innerHTML = `💰 السعر: ${price} جنيه`;
+}
+
+function updateSummary() {
+    let game = document.getElementById("game").value;
+    let item = document.getElementById("item").value;
+    let name = document.getElementById("name").value;
+    let pid = document.getElementById("pid").value;
+    let price = prices[game][item];
+    let notes = document.getElementById("notes").value;
+    let summary = `
+        ━━━━━━━━━━━━━━━━━━━━━<br>
+        📋 ملخص الطلب<br>
+        ━━━━━━━━━━━━━━━━━━━━━<br>
+        🎮 اللعبة: ${game}<br>
+        💎 الباقة: ${item}<br>
+        👤 الاسم: ${name || '—'}<br>
+        🆔 المعرف: ${pid || '—'}<br>
+        💰 السعر: ${price} جنيه<br>
+        ${notes ? `📝 ملاحظات: ${notes}<br>` : ''}
+        ━━━━━━━━━━━━━━━━━━━━━
+    `;
+    document.getElementById("orderSummary").innerHTML = summary;
+}
+
+function showAlert(message, type) {
+    let alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type}`;
+    alertDiv.innerHTML = message;
+    document.body.appendChild(alertDiv);
+    setTimeout(() => alertDiv.remove(), 3000);
+}
+
+function submitOrder() {
+    let name = document.getElementById("name").value.trim();
+    let pid = document.getElementById("pid").value.trim();
+    let game = document.getElementById("game").value;
+    let item = document.getElementById("item").value;
+    let notes = document.getElementById("notes").value;
+    
+    if(!name || !pid) {
+        showAlert("❌ الرجاء إدخال الاسم ومعرف اللاعب!", "error");
+        return;
+    }
+    if(!pid.match(/^\d+$/)) {
+        showAlert("❌ معرف اللاعب يجب أن يحتوي على أرقام فقط!", "error");
+        return;
+    }
+    
+    let order = {
+        id: Date.now(),
+        code: Math.floor(Math.random() * 90000) + 10000,
+        name: name,
+        pid: pid,
+        game: game,
+        item: item,
+        price: prices[game][item],
+        notes: notes,
+        status: "pending",
+        date: new Date().toLocaleString('ar-EG')
+    };
+    
+    orders.unshift(order);
+    localStorage.setItem('orders', JSON.stringify(orders));
+    showAlert(`✅ تم إنشاء الطلب رقم #${order.code} بنجاح!`, "success");
+    
+    document.getElementById("name").value = "";
+    document.getElementById("pid").value = "";
+    document.getElementById("notes").value = "";
+    updateSummary();
+    
+    if(isAdminAuthenticated) loadAdminPanel();
+}
+
+// ===== دوال الأدمن المعاد كتابتها بشكل صحيح =====
+function loadAdminPanel() {
+    if (!isAdminAuthenticated) return;
+    
+    let tbody = document.getElementById("ordersList");
+    if(orders.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align: center;">لا توجد طلبات</td></tr>';
+        document.getElementById("totalOrders").innerHTML = "0";
+        document.getElementById("totalRevenue").innerHTML = "0 جنيه";
+        document.getElementById("pendingOrders").innerHTML = "0";
+        return;
+    }
+    
+    let total = 0, pending = 0;
+    tbody.innerHTML = "";
+    
+    orders.forEach((order, index) => {
+        total += order.price;
+        if(order.status === "pending") pending++;
+        
+        let row = tbody.insertRow();
+        row.setAttribute('data-order-id', order.id);
+        row.innerHTML = `
+            <td>${index + 1}</td>
+            <td><strong style="color: #22C55E;">#${order.code}</strong></td>
+            <td>${escapeHtml(order.name)}</td>
+            <td>${order.game}</td>
+            <td>${order.pid}</td>
+            <td>${order.item}</td>
+            <td>${order.price} جنيه</td>
+            <td>
+                <select class="status-select" data-id="${order.id}" onchange="updateStatusOrder(${order.id}, this.value)">
+                    <option value="pending" ${order.status === 'pending' ? 'selected' : ''}>⏳ معلق</option>
+                    <option value="completed" ${order.status === 'completed' ? 'selected' : ''}>✅ مكتمل</option>
+                    <option value="cancelled" ${order.status === 'cancelled' ? 'selected' : ''}>❌ ملغي</option>
+                </select>
+            </td>
+            <td>${order.date}</td>
+            <td><button class="delete-btn" onclick="deleteOrderById(${order.id})">🗑️ حذف</button></td>
+        `;
+    });
+    
+    document.getElementById("totalOrders").innerHTML = orders.length;
+    document.getElementById("totalRevenue").innerHTML = total + " جنيه";
+    document.getElementById("pendingOrders").innerHTML = pending;
+}
+
+// دالة محدثة لتغيير الحالة
+function updateStatusOrder(id, newStatus) {
+    if (!isAdminAuthenticated) {
+        showAlert("🔐 غير مصرح!", "error");
+        return;
+    }
+    let order = orders.find(o => o.id === id);
+    if(order) {
+        order.status = newStatus;
+        localStorage.setItem('orders', JSON.stringify(orders));
+        loadAdminPanel();
+        showAlert(`✅ تم تحديث حالة الطلب #${order.code} إلى ${newStatus === 'completed' ? 'مكتمل' : newStatus === 'cancelled' ? 'ملغي' : 'معلق'}`, "success");
+    }
+}
+
+// دالة محدثة لحذف طلب فردي
+function deleteOrderById(id) {
+    if (!isAdminAuthenticated) {
+        showAlert("🔐 غير مصرح!", "error");
+        return;
+    }
+    let order = orders.find(o => o.id === id);
+    if(confirm(`هل أنت متأكد من حذف الطلب رقم #${order?.code}؟`)) {
+        orders = orders.filter(o => o.id !== id);
+        localStorage.setItem('orders', JSON.stringify(orders));
+        loadAdminPanel();
+        showAlert("🗑️ تم حذف الطلب بنجاح", "success");
+    }
+}
+
+// دالة محدثة لحذف جميع الطلبات
+function deleteAllOrders() {
+    if (!isAdminAuthenticated) {
+        showAlert("🔐 غير مصرح!", "error");
+        return;
+    }
+    if(orders.length === 0) {
+        showAlert("⚠️ لا توجد طلبات للحذف!", "error");
+        return;
+    }
+    if(confirm("⚠️ تحذير: هل أنت متأكد من حذف جميع الطلبات؟ لا يمكن التراجع!")) {
+        orders = [];
+        localStorage.setItem('orders', JSON.stringify(orders));
+        loadAdminPanel();
+        showAlert("🗑️ تم حذف جميع الطلبات", "success");
+    }
+}
+
+// دالة البحث
+function searchOrders() {
+    if (!isAdminAuthenticated) return;
+    
+    let searchTerm = document.getElementById("searchInput").value.toLowerCase();
+    if(!searchTerm) {
+        loadAdminPanel();
+        return;
+    }
+    
+    let filtered = orders.filter(order => 
+        order.name.toLowerCase().includes(searchTerm) ||
+        order.pid.toString().includes(searchTerm) ||
+        order.code.toString().includes(searchTerm)
+    );
+    
+    let tbody = document.getElementById("ordersList");
+    if(filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align: center;">لا توجد نتائج</td></tr>';
+        return;
+    }
+    
+    tbody.innerHTML = "";
+    filtered.forEach((order, index) => {
+        let row = tbody.insertRow();
+        row.innerHTML = `
+            <td>${index + 1}</td>
+            <td><strong style="color: #22C55E;">#${order.code}</strong></td>
+            <td>${escapeHtml(order.name)}</td>
+            <td>${order.game}</td>
+            <td>${order.pid}</td>
+            <td>${order.item}</td>
+            <td>${order.price} جنيه</td>
+            <td>
+                <select class="status-select" data-id="${order.id}" onchange="updateStatusOrder(${order.id}, this.value)">
+                    <option value="pending" ${order.status === 'pending' ? 'selected' : ''}>⏳ معلق</option>
+                    <option value="completed" ${order.status === 'completed' ? 'selected' : ''}>✅ مكتمل</option>
+                    <option value="cancelled" ${order.status === 'cancelled' ? 'selected' : ''}>❌ ملغي</option>
+                </select>
+            </td>
+            <td>${order.date}</td>
+            <td><button class="delete-btn" onclick="deleteOrderById(${order.id})">🗑️ حذف</button></td>
+        `;
+    });
+}
+
+function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/[&<>]/g, function(m) {
+        if (m === '&') return '&amp;';
+        if (m === '<') return '&lt;';
+        if (m === '>') return '&gt;';
+        return m;
+    });
+}
+
+function goToNewOrderPage() {
+    switchTab('client');
+    showAlert("📝 يمكنك الآن إنشاء طلب جديد بسهولة", "success");
+}
+
+// ===== نظام المصادقة =====
+let authOverlay = null;
+
+function requestAdminAccess() {
+    if (isAdminAuthenticated) {
+        switchTab('admin');
+        return;
+    }
+    if (authOverlay) authOverlay.remove();
+    authOverlay = document.createElement('div');
+    authOverlay.className = 'login-overlay';
+    authOverlay.innerHTML = `
+        <div class="login-card">
+            <h2>🔐 لوحة التحكم الآمنة</h2>
+            <p style="margin-bottom: 20px; color: #ccc;">هذه اللوحة خاصة بصاحب المتجر فقط</p>
+            <input type="password" id="adminPasswordInput" placeholder="أدخل كلمة المرور" autocomplete="off">
+            <button class="btn" id="verifyAdminBtn">تأكيد الدخول</button>
+            <button class="btn btn-secondary" id="closeLoginBtn" style="margin-top: 10px;">إلغاء</button>
+            <div id="loginErrorMsg" class="error-msg"></div>
+        </div>
+    `;
+    document.body.appendChild(authOverlay);
+    
+    document.getElementById('verifyAdminBtn').addEventListener('click', () => {
+        const passInput = document.getElementById('adminPasswordInput').value;
+        if (passInput === ADMIN_PASSWORD) {
+            isAdminAuthenticated = true;
+            authOverlay.remove();
+            authOverlay = null;
+            showAlert("✅ تم تسجيل الدخول إلى لوحة التحكم بنجاح!", "success");
+            switchTab('admin');
+            loadAdminPanel();
+            document.getElementById('adminTabBtn').classList.add('active');
+        } else {
+            document.getElementById('loginErrorMsg').innerText = '❌ كلمة المرور غير صحيحة! لا يمكنك الوصول إلى لوحة التحكم.';
+        }
+    });
+    document.getElementById('closeLoginBtn').addEventListener('click', () => {
+        if (authOverlay) authOverlay.remove();
+        authOverlay = null;
+    });
+}
+
+function switchTab(tab) {
+    if (tab === 'client') {
+        document.getElementById('clientPanel').classList.add('active');
+        document.getElementById('adminPanel').classList.remove('active');
+        const btns = document.querySelectorAll('.tab-btn');
+        btns[0].classList.add('active');
+        if(btns[1]) btns[1].classList.remove('active');
+        updateSummary();
+    } 
+    else if (tab === 'admin') {
+        if (!isAdminAuthenticated) {
+            requestAdminAccess();
+            return;
+        }
+        document.getElementById('clientPanel').classList.remove('active');
+        document.getElementById('adminPanel').classList.add('active');
+        const btns = document.querySelectorAll('.tab-btn');
+        btns[0].classList.remove('active');
+        btns[1].classList.add('active');
+        loadAdminPanel();
+    }
+}
+
+// ===== Service Worker للتشغيل بدون إنترنت =====
+function registerServiceWorker() {
+    if ('serviceWorker' in navigator) {
+        const swCode = `self.addEventListener('install', event => {
+            self.skipWaiting();
+            event.waitUntil(
+                caches.open('topup-store-v1').then(cache => {
+                    return cache.addAll(['/', '/index.html']);
+                })
+            );
+        });
+        self.addEventListener('fetch', event => {
+            event.respondWith(
+                caches.match(event.request).then(response => {
+                    return response || fetch(event.request).catch(() => {
+                        return caches.match('/');
+                    });
+                })
+            );
+        });`;
+        
+        const blob = new Blob([swCode], {type: 'application/javascript'});
+        const swUrl = URL.createObjectURL(blob);
+        navigator.serviceWorker.register(swUrl).then(() => {
+            URL.revokeObjectURL(swUrl);
+        }).catch(() => {});
+    }
+}
+
+function checkOnlineStatus() {
+    const badge = document.getElementById('offlineBadge');
+    if (!navigator.onLine) {
+        badge.classList.add('show');
+    } else {
+        badge.classList.remove('show');
+    }
+}
+
+// ===== أحداث وتهيئة =====
+document.getElementById("name").addEventListener("input", updateSummary);
+document.getElementById("pid").addEventListener("input", updateSummary);
+document.getElementById("notes").addEventListener("input", updateSummary);
+updateItems();
+
+window.addEventListener('online', () => {
+    document.getElementById('offlineBadge').classList.remove('show');
+});
+window.addEventListener('offline', () => {
+    document.getElementById('offlineBadge').classList.add('show');
+});
+
+checkOnlineStatus();
+registerServiceWorker();
+
+// ربط الدوال العامة
+window.updateStatusOrder = updateStatusOrder;
+window.deleteOrderById = deleteOrderById;
+window.deleteAllOrders = deleteAllOrders;
+window.searchOrders = searchOrders;
+window.goToNewOrderPage = goToNewOrderPage;
+</script>
+
+</body>
+</html>
